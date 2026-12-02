@@ -6,6 +6,7 @@ import {
     BpmnNodeType,
     ErrorCodeType,
     PyrusApiClient,
+    taskIdBetween,
 } from "../../index";
 import type {
     FormBpmnDiagramResponse,
@@ -32,6 +33,33 @@ function mockResponse(body: unknown, status = 200) {
 }
 
 afterEach(() => vi.restoreAllMocks());
+
+describe("form register task ID filters", () => {
+    it.each([
+        {
+            name: "id expression",
+            request: {id: taskIdBetween(100, 200)},
+            body: {id: "gt100,lt200"},
+        },
+        {
+            name: "task_ids array",
+            request: {task_ids: [100, 200]},
+            body: {task_ids: [100, 200]},
+        },
+    ])("posts the $name to the register", async ({request, body}) => {
+        const fetchMock = mockResponse({tasks: []});
+
+        await client().forms.getTasks(123, request);
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            `${apiUrl}/forms/123/register`,
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify(body),
+            }),
+        );
+    });
+});
 
 describe("Forms BPMN API", () => {
     it.each([
