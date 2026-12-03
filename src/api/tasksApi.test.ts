@@ -122,3 +122,38 @@ describe("Task BPMN API", () => {
         },
     );
 });
+
+describe("Task comment pinning", () => {
+    it("sends an unpin action and reads it from the resulting task", async () => {
+        const pin = {comment_id: 4294967296, is_pinned: false};
+        const fetchMock = mockTask({id: 123, comments: [{pin}]});
+
+        const result = await client().tasks.addComment(123, {pin});
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            `${apiUrl}/tasks/123/comments`,
+            expect.objectContaining({method: "POST", body: JSON.stringify({pin})}),
+        );
+        expect(result.task.comments[0].pin).toEqual(pin);
+    });
+
+    it("sends a batch pin action and reads the resulting pin state", async () => {
+        const pin = {comment_id: 4294967296, is_pinned: true};
+        const request = {comments: [{task_id: 123, comment: {pin}}]};
+        const tasks = [{id: 123, comments: [{id: pin.comment_id, is_pinned: true}, {pin}]}];
+        const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+            new Response(JSON.stringify({tasks}), {
+                headers: {"Content-Type": "application/json"},
+            }),
+        );
+
+        const result = await client().tasks.commentMultipleTasksInOneTransaction(request);
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            `${apiUrl}/tasks/comments`,
+            expect.objectContaining({method: "POST", body: JSON.stringify(request)}),
+        );
+        expect(result.tasks?.[0].comments.map(({is_pinned}) => is_pinned)).toEqual([true, undefined]);
+        expect(result.tasks?.[0].comments[1].pin).toEqual(pin);
+    });
+});
