@@ -5,6 +5,8 @@ import {TaskResponse} from "../responses/taskResponse";
 import {TaskRequest} from "../requests/taskRequest";
 import {toJson} from "../helpers/functions";
 import {TaskCommentRequest} from "../requests/taskCommentRequest";
+import {MultipleTasksChangeRequest} from "../requests/multipleTasksChangeRequest";
+import {MultipleTasksChangeResponse} from "../responses/multipleTasksChangeResponse";
 
 export class TasksApi extends BaseApi {
     protected _moduleSubPath = Endpoints.Tasks;
@@ -25,6 +27,14 @@ export class TasksApi extends BaseApi {
     public async create(request: TaskRequest) {
         return await this.fetchApi<TaskResponse>(
             await this.getModulePath(),
+            "POST",
+            toJson(request),
+        );
+    }
+
+    public async commentMultipleTasksInOneTransaction(request: MultipleTasksChangeRequest) {
+        return await this.fetchApi<MultipleTasksChangeResponse>(
+            (await this.getModulePath()) + Endpoints.TasksComments,
             "POST",
             toJson(request),
         );
