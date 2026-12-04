@@ -13,4 +13,7 @@ export type UpdateBotRequest = {
     send_only_last_comment?: boolean;
     locale?: string;
     time_zone_offset?: number;
+    prompt?: string;
+    execution_delay_seconds?: number;
+    allow_write_to_external_channels?: boolean;
 };

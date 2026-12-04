@@ -81,6 +81,11 @@ export type {
     FormFieldIdentified,
 } from "./src/entities/formFields/formField";
 
+// bot types
+export type {Bot, BotType} from "./src/entities/bot";
+export type {CreateBotRequest} from "./src/requests/createBotRequest";
+export type {UpdateBotRequest} from "./src/requests/updateBotRequest";
+
 // bot hook types
 export type {BotHookRequest} from "./src/requests/botHookRequest";
 export type {BotHookResponse} from "./src/responses/botHookResponse";
