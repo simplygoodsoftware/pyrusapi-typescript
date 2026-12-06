@@ -21,6 +21,7 @@ export const ChannelType = {
     Custom: "custom",
     Sms: "sms",
     MaxMessenger: "max_messenger",
+    HeadHunter: "head_hunter",
 } as const;
 
 export type ChannelType = typeof ChannelType[keyof typeof ChannelType];

@@ -2,6 +2,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import {
     BpmnTokenEventType,
     BpmnTokenStatus,
+    ChannelType,
     PyrusApiClient,
     fromJson,
 } from "../../index";
@@ -27,6 +28,26 @@ function mockTask(task: object) {
 }
 
 afterEach(() => vi.restoreAllMocks());
+
+it("sends and reads a HeadHunter channel comment", async () => {
+    const channel = {type: "head_hunter"};
+    const fetchMock = mockTask({id: 123, comments: [{channel}]});
+    const response = await client().tasks.addComment(123, {
+        text: "Reply",
+        channel: {type: ChannelType.HeadHunter},
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+        `${apiUrl}/tasks/123/comments`,
+        expect.objectContaining({
+            method: "POST",
+            body: JSON.stringify({text: "Reply", channel}),
+        }),
+    );
+    expect(response.task.comments[0].channel?.type).toBe(
+        ChannelType.HeadHunter,
+    );
+});
 
 describe("Task BPMN API", () => {
     it("reads parallel tokens, event dates and consumed/suspended transitions in tasks and bot hooks", async () => {
