@@ -13,6 +13,7 @@ export {ApiError} from "./src/helpers/errors";
 export {KnowledgeBaseEntityType} from "./src/enums/knowledgeBaseEntityType";
 export {KnowledgeBasePermissionLevel} from "./src/enums/knowledgeBasePermissionLevel";
 export {FilterMask} from "./src/enums/filterMask";
+export {ChannelType} from "./src/enums/channelType";
 export {CallEventType} from "./src/enums/callEventType";
 export {SourceType} from "./src/enums/sourceType";
 export {OperatorId} from "./src/enums/operatorId";
