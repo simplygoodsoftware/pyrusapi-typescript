@@ -14,7 +14,8 @@ export type TaskComment = {
     id: number;
     pin?: TaskCommentPin;
     is_pinned?: boolean;
-    text: string;
+    text?: string;
+    merged_comments?: TaskComment[];
     formatted_text?: string;
     mentions?: number[];
     subject?: string;

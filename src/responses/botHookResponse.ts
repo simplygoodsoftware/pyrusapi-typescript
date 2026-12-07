@@ -1,3 +1,3 @@
 import {TaskCommentRequest} from "../requests/taskCommentRequest";
 
-export type BotHookResponse = TaskCommentRequest | void;
+export type BotHookResponse = (TaskCommentRequest & {pin?: never}) | void;

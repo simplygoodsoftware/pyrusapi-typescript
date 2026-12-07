@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, it, vi} from "vitest";
+import {afterEach, describe, expect, expectTypeOf, it, vi} from "vitest";
 import {
     BpmnTokenEventType,
     BpmnTokenStatus,
@@ -7,8 +7,10 @@ import {
 } from "../../index";
 import type {
     BotHookRequest,
+    BotHookResponse,
     BpmnToken,
     BpmnTransition,
+    TaskCommentPin,
     TaskCommentRequest,
 } from "../../index";
 
@@ -137,10 +139,21 @@ describe("Task comment pinning", () => {
         expect(result.task.comments[0].pin).toEqual(pin);
     });
 
-    it("sends a batch pin action and reads the resulting pin state", async () => {
+    it("sends pin and unpin actions for distinct tasks and reads the resulting pin state", async () => {
+        const firstTaskId = 123;
+        const secondTaskId = 124;
         const pin = {comment_id: 4294967296, is_pinned: true};
-        const request = {comments: [{task_id: 123, comment: {pin}}]};
-        const tasks = [{id: 123, comments: [{id: pin.comment_id, is_pinned: true}, {pin}]}];
+        const unpin = {comment_id: 4294967297, is_pinned: false};
+        const request = {
+            comments: [
+                {task_id: firstTaskId, comment: {pin}},
+                {task_id: secondTaskId, comment: {pin: unpin}},
+            ],
+        };
+        const tasks = [
+            {id: firstTaskId, comments: [{id: pin.comment_id, is_pinned: true}, {pin}]},
+            {id: secondTaskId, comments: [{id: unpin.comment_id}, {pin: unpin}]},
+        ];
         const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
             new Response(JSON.stringify({tasks}), {
                 headers: {"Content-Type": "application/json"},
@@ -155,5 +168,23 @@ describe("Task comment pinning", () => {
         );
         expect(result.tasks?.[0].comments.map(({is_pinned}) => is_pinned)).toEqual([true, undefined]);
         expect(result.tasks?.[0].comments[1].pin).toEqual(pin);
+        expect(result.tasks?.[1].comments[0].is_pinned).toBeUndefined();
+        expect(result.tasks?.[1].comments[1].pin).toEqual(unpin);
+    });
+
+    it("reads pin events without text from merged comments", async () => {
+        const pins = [true, false].map(is_pinned => ({comment_id: 4294967296, is_pinned}));
+        mockTask({comments: [{merged_comments: pins.map(pin => ({pin}))}]});
+
+        const {task} = await client().tasks.get({id: 123});
+
+        expect(task.comments[0].merged_comments?.map(({pin}) => pin)).toEqual(pins);
+        expect(task.comments[0].merged_comments?.[0].text).toBeUndefined();
+    });
+
+    it("only allows pin actions in API requests", () => {
+        expectTypeOf<{text: string}>().toExtend<BotHookResponse>();
+        expectTypeOf<{text: string; pin: TaskCommentPin}>().not.toExtend<BotHookResponse>();
+        expectTypeOf<{pin: TaskCommentPin}>().toExtend<TaskCommentRequest>();
     });
 });

@@ -32,6 +32,7 @@ export class TasksApi extends BaseApi {
         );
     }
 
+    /** Applies comment changes to at least two tasks. Each task ID must be distinct. */
     public async commentMultipleTasksInOneTransaction(request: MultipleTasksChangeRequest) {
         return await this.fetchApi<MultipleTasksChangeResponse>(
             (await this.getModulePath()) + Endpoints.TasksComments,
