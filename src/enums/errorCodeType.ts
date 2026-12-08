@@ -56,6 +56,7 @@ export const ErrorCodeType = {
         "form_template_cant_be_removed_from_task",
     TooManyTaskSteps: "too_many_task_steps",
     TooManyComments: "too_many_comments",
+    LessThanTwoOrNotUniqueTasks: "less_than_two_or_not_unique_tasks",
     InvalidStepNumber: "invalid_step_number",
     TaskLimitExceeded: "task_limit_exceeded",
     FieldIsInTable: "field_is_in_table",
@@ -134,6 +135,9 @@ export const ErrorCodeType = {
     AccessDeniedReport: "access_denied_report",
     AccessDenied: "access_denied",
     FileIsMissing: "file_is_missing",
+
+    // Conflict (409)
+    Conflict: "conflict",
 
     // Too many Requests (429)
     TooManyRequests: "too_many_requests",
