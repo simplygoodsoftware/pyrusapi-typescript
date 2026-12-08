@@ -92,6 +92,10 @@ export type {BpmnToken} from "./src/entities/bpmn/bpmnToken";
 export type {BpmnTransition} from "./src/entities/bpmn/bpmnTransition";
 export type {BpmnTokenMove} from "./src/entities/bpmn/bpmnTokenMove";
 export type {TaskCommentRequest} from "./src/requests/taskCommentRequest";
+export type {
+    TaskCommentPinRequest,
+    TaskCommentRestRequest,
+} from "./src/requests/taskCommentRestRequest";
 export type {TaskCommentPin} from "./src/entities/taskCommentPin";
 export type {MultipleTasksChangeRequest} from "./src/requests/multipleTasksChangeRequest";
 export type {MultipleTasksChangeResponse} from "./src/responses/multipleTasksChangeResponse";

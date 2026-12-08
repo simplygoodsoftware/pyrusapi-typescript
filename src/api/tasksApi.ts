@@ -4,7 +4,7 @@ import {ById} from "../helpers/types";
 import {TaskResponse} from "../responses/taskResponse";
 import {TaskRequest} from "../requests/taskRequest";
 import {toJson} from "../helpers/functions";
-import {TaskCommentRequest} from "../requests/taskCommentRequest";
+import {TaskCommentRestRequest} from "../requests/taskCommentRestRequest";
 import {MultipleTasksChangeRequest} from "../requests/multipleTasksChangeRequest";
 import {MultipleTasksChangeResponse} from "../responses/multipleTasksChangeResponse";
 
@@ -41,7 +41,7 @@ export class TasksApi extends BaseApi {
         );
     }
 
-    public async addComment(id: number, request: TaskCommentRequest) {
+    public async addComment(id: number, request: TaskCommentRestRequest) {
         return await this.fetchApi<TaskResponse>(
             (await this.getModulePath()) + `/${id}` + Endpoints.TasksComments,
             "POST",

@@ -1,7 +1,7 @@
-import {TaskCommentRequest} from "../requests/taskCommentRequest";
+import {TaskCommentRestRequest} from "../requests/taskCommentRestRequest";
 
 export type CommentDescription = {
     task_id: number;
     previous_note_id: number;
-    comment: TaskCommentRequest;
+    comment: TaskCommentRestRequest;
 };

@@ -5,11 +5,8 @@ import {Channel} from "../entities/channel";
 import {ApprovalChoice} from "../enums/approvalChoice";
 import {BpmnTokenMove} from "../entities/bpmn/bpmnTokenMove";
 import {PersonIdentity} from "./personIdentity";
-import {TaskCommentPin} from "../entities/taskCommentPin";
 
 export type TaskCommentRequest = {
-    /** Pins or unpins an existing comment. Can only be combined with skip_notification and skip_auto_reopen. */
-    pin?: TaskCommentPin;
     text?: string;
     formatted_text?: string;
     subject?: string;
