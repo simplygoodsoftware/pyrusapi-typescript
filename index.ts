@@ -47,6 +47,17 @@ export type {ColumnSettings} from "./src/entities/columnSettings";
 export type {DueFilter} from "./src/entities/dueFilter";
 export type {FormFilter} from "./src/requests/formFilter";
 export type {CommentDescription} from "./src/entities/commentDescription";
+export type {TaskCommentRequest} from "./src/requests/taskCommentRequest";
+export type {
+    TaskCommentPinRequest,
+    TaskCommentRestRequest,
+} from "./src/requests/taskCommentRestRequest";
+export type {TaskCommentPin} from "./src/entities/taskCommentPin";
+export type {
+    MultipleTasksChangeItem,
+    MultipleTasksChangeRequest,
+} from "./src/requests/multipleTasksChangeRequest";
+export type {MultipleTasksChangeResponse} from "./src/responses/multipleTasksChangeResponse";
 export type {Channel} from "./src/entities/channel";
 export type {PersonIdentity} from "./src/requests/personIdentity";
 
@@ -91,14 +102,6 @@ export {BpmnTokenEventType} from "./src/enums/bpmnTokenEventType";
 export type {BpmnToken} from "./src/entities/bpmn/bpmnToken";
 export type {BpmnTransition} from "./src/entities/bpmn/bpmnTransition";
 export type {BpmnTokenMove} from "./src/entities/bpmn/bpmnTokenMove";
-export type {TaskCommentRequest} from "./src/requests/taskCommentRequest";
-export type {
-    TaskCommentPinRequest,
-    TaskCommentRestRequest,
-} from "./src/requests/taskCommentRestRequest";
-export type {TaskCommentPin} from "./src/entities/taskCommentPin";
-export type {MultipleTasksChangeRequest} from "./src/requests/multipleTasksChangeRequest";
-export type {MultipleTasksChangeResponse} from "./src/responses/multipleTasksChangeResponse";
 export {BpmnConditionType} from "./src/enums/bpmnConditionType";
 export {BpmnNodeType} from "./src/enums/bpmnNodeType";
 export {BpmnParticipantAction} from "./src/enums/bpmnParticipantAction";

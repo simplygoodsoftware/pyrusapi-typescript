@@ -13,8 +13,11 @@ import type {
     BotHookResponse,
     BpmnToken,
     BpmnTransition,
+    CommentDescription,
+    MultipleTasksChangeItem,
     MultipleTasksChangeRequest,
     TaskCommentPin,
+    TaskCommentPinRequest,
     TaskCommentRequest,
     TaskCommentRestRequest,
 } from "../../index";
@@ -133,11 +136,22 @@ describe("Task BPMN API", () => {
 describe("Batch task comments", () => {
     it("serializes frozen date fields without changing the request", async () => {
         const date = new Date("2026-12-08T12:34:56.789Z");
-        const dateField = Object.freeze({id: 1, type: FormFieldType.Date, value: date});
-        const dateTimeField = Object.freeze({id: 2, type: FormFieldType.DueDateTime, value: date});
+        const dateField = Object.freeze({
+            id: 1,
+            type: FormFieldType.Date,
+            value: date,
+        });
+        const dateTimeField = Object.freeze({
+            id: 2,
+            type: FormFieldType.DueDateTime,
+            value: date,
+        });
         const request = {
             comments: [
-                {task_id: 123, comment: {field_updates: [dateField, dateTimeField]}},
+                {
+                    task_id: 123,
+                    comment: {field_updates: [dateField, dateTimeField]},
+                },
                 {task_id: 124, comment: {text: "Update"}},
             ],
         };
@@ -158,21 +172,66 @@ describe("Batch task comments", () => {
         expect(dateTimeField.value).toBe(date);
     });
 
-    it.each([
-        [409, "conflict", ErrorCodeType.Conflict],
-        [400, "less_than_two_or_not_unique_tasks", ErrorCodeType.LessThanTwoOrNotUniqueTasks],
-    ])("exposes the API error for HTTP %i (%s)", async (status, error_code, errorCode) => {
-        vi.spyOn(globalThis, "fetch").mockResolvedValue(
-            new Response(JSON.stringify({error_code, error: "Batch rejected"}), {status}),
-        );
-
-        await expect(client().tasks.commentMultipleTasksInOneTransaction({
+    it("sends the previous comment ID and handles an empty batch response", async () => {
+        const request: MultipleTasksChangeRequest = {
+            no_tasks_in_response: true,
             comments: [
-                {task_id: 123, comment: {text: "First"}},
+                {
+                    task_id: 123,
+                    previous_note_id: 4294967296,
+                    comment: {text: "First"},
+                },
                 {task_id: 124, comment: {text: "Second"}},
             ],
-        })).rejects.toEqual(expect.objectContaining({name: ApiError.name, errorCode}));
+        };
+        const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+            new Response("{}", {
+                headers: {"Content-Type": "application/json"},
+            }),
+        );
+
+        const result =
+            await client().tasks.commentMultipleTasksInOneTransaction(request);
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            `${apiUrl}/tasks/comments`,
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify(request),
+            }),
+        );
+        expect(result.tasks).toBeUndefined();
     });
+
+    it.each([
+        [409, "conflict", ErrorCodeType.Conflict],
+        [
+            400,
+            "less_than_two_or_not_unique_tasks",
+            ErrorCodeType.LessThanTwoOrNotUniqueTasks,
+        ],
+    ])(
+        "exposes the API error for HTTP %i (%s)",
+        async (status, error_code, errorCode) => {
+            vi.spyOn(globalThis, "fetch").mockResolvedValue(
+                new Response(
+                    JSON.stringify({error_code, error: "Batch rejected"}),
+                    {status},
+                ),
+            );
+
+            await expect(
+                client().tasks.commentMultipleTasksInOneTransaction({
+                    comments: [
+                        {task_id: 123, comment: {text: "First"}},
+                        {task_id: 124, comment: {text: "Second"}},
+                    ],
+                }),
+            ).rejects.toEqual(
+                expect.objectContaining({name: ApiError.name, errorCode}),
+            );
+        },
+    );
 });
 
 describe("Task comment pinning", () => {
@@ -184,7 +243,10 @@ describe("Task comment pinning", () => {
 
         expect(fetchMock).toHaveBeenCalledWith(
             `${apiUrl}/tasks/123/comments`,
-            expect.objectContaining({method: "POST", body: JSON.stringify({pin})}),
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify({pin}),
+            }),
         );
         expect(result.task.comments[0].pin).toEqual(pin);
         expect(result.task.comments[0].text).toBeUndefined();
@@ -202,8 +264,14 @@ describe("Task comment pinning", () => {
             ],
         };
         const tasks = [
-            {id: firstTaskId, comments: [{id: pin.comment_id, is_pinned: true}, {pin}]},
-            {id: secondTaskId, comments: [{id: unpin.comment_id}, {pin: unpin}]},
+            {
+                id: firstTaskId,
+                comments: [{id: pin.comment_id, is_pinned: true}, {pin}],
+            },
+            {
+                id: secondTaskId,
+                comments: [{id: unpin.comment_id}, {pin: unpin}],
+            },
         ];
         const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
             new Response(JSON.stringify({tasks}), {
@@ -211,31 +279,83 @@ describe("Task comment pinning", () => {
             }),
         );
 
-        const result = await client().tasks.commentMultipleTasksInOneTransaction(request);
+        const result =
+            await client().tasks.commentMultipleTasksInOneTransaction(request);
 
         expect(fetchMock).toHaveBeenCalledWith(
             `${apiUrl}/tasks/comments`,
-            expect.objectContaining({method: "POST", body: JSON.stringify(request)}),
+            expect.objectContaining({
+                method: "POST",
+                body: JSON.stringify(request),
+            }),
         );
-        expect(result.tasks?.[0].comments.map(({is_pinned}) => is_pinned)).toEqual([true, undefined]);
+        expect(
+            result.tasks?.[0].comments.map(({is_pinned}) => is_pinned),
+        ).toEqual([true, undefined]);
         expect(result.tasks?.[0].comments[1].pin).toEqual(pin);
         expect(result.tasks?.[1].comments[0].is_pinned).toBeUndefined();
         expect(result.tasks?.[1].comments[1].pin).toEqual(unpin);
     });
 
     it("accepts typed ordinary webhook responses and only sends pin actions through REST", () => {
-        type BatchComment = MultipleTasksChangeRequest["comments"][number]["comment"];
+        type BatchComment =
+            MultipleTasksChangeRequest["comments"][number]["comment"];
         type PinWithText = {pin: TaskCommentPin; text: string};
         type PinWithFields = {
             pin: TaskCommentPin;
             field_updates: TaskCommentRequest["field_updates"];
         };
 
-        expectTypeOf<() => TaskCommentRequest>().toExtend<() => BotHookResponse>();
+        expectTypeOf<() => TaskCommentRequest>().toExtend<
+            () => BotHookResponse
+        >();
+        expectTypeOf<
+            CommentDescription["comment"]
+        >().toEqualTypeOf<TaskCommentRequest>();
+        expectTypeOf<TaskCommentPinRequest>().not.toExtend<BotHookResponse>();
+        expectTypeOf<TaskCommentPinRequest>().not.toExtend<TaskCommentRequest>();
+        expectTypeOf<TaskCommentPinRequest>().toExtend<BatchComment>();
         expectTypeOf<PinWithText>().not.toExtend<BotHookResponse>();
-        expectTypeOf<{pin: TaskCommentPin; skip_notification: boolean; skip_auto_reopen: boolean}>()
-            .toExtend<TaskCommentRestRequest>();
+        expectTypeOf<{
+            pin: TaskCommentPin;
+            skip_notification: boolean;
+            skip_auto_reopen: boolean;
+        }>().toExtend<TaskCommentRestRequest>();
         expectTypeOf<PinWithText>().not.toExtend<TaskCommentRestRequest>();
         expectTypeOf<PinWithFields>().not.toExtend<BatchComment>();
+    });
+
+    it("rejects mixed pin payloads when batch array types are inferred", () => {
+        const ordinaryComment: TaskCommentRequest = {text: "Reply"};
+        const pinRequest: TaskCommentPinRequest = {
+            pin: {comment_id: 4294967296, is_pinned: true},
+        };
+        const ordinaryItem = {task_id: 123, comment: ordinaryComment};
+
+        const validComments = [
+            ordinaryItem,
+            {task_id: 124, comment: pinRequest},
+        ];
+        const commentsWithText = [
+            ordinaryItem,
+            {task_id: 124, comment: {...pinRequest, text: "Reply"}},
+        ];
+        const fieldUpdates: NonNullable<TaskCommentRequest["field_updates"]> =
+            [];
+        const commentsWithFields = [
+            ordinaryItem,
+            {
+                task_id: 124,
+                comment: {...pinRequest, field_updates: fieldUpdates},
+            },
+        ];
+
+        expectTypeOf(validComments).toExtend<MultipleTasksChangeItem[]>();
+        expectTypeOf(commentsWithText).not.toExtend<
+            MultipleTasksChangeItem[]
+        >();
+        expectTypeOf(commentsWithFields).not.toExtend<
+            MultipleTasksChangeItem[]
+        >();
     });
 });

@@ -1,13 +1,22 @@
 import {TaskCommentPin} from "../entities/taskCommentPin";
 import {TaskCommentRequest} from "./taskCommentRequest";
 
-type PinOptions = Pick<TaskCommentRequest, "skip_notification" | "skip_auto_reopen">;
+type TaskCommentPinOptions = Pick<
+    TaskCommentRequest,
+    "skip_notification" | "skip_auto_reopen"
+>;
 
 /** Pins or unpins an existing comment through the REST API. */
-export type TaskCommentPinRequest = PinOptions & {
+export type TaskCommentPinRequest = TaskCommentPinOptions & {
     pin: TaskCommentPin;
-} & Partial<Record<Exclude<keyof TaskCommentRequest, keyof PinOptions>, never>>;
+} & Partial<
+        Record<
+            Exclude<
+                keyof TaskCommentRequest,
+                keyof TaskCommentPinOptions | "pin"
+            >,
+            never
+        >
+    >;
 
-export type TaskCommentRestRequest =
-    | (TaskCommentRequest & {pin?: never})
-    | TaskCommentPinRequest;
+export type TaskCommentRestRequest = TaskCommentRequest | TaskCommentPinRequest;
