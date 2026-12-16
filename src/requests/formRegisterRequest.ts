@@ -16,6 +16,8 @@ export type FormRegisterRequest = {
     simple_format?: boolean;
     encoding?: string;
     field_ids?: number[];
+    /** Task ID or an expression returned by a taskId filter helper. */
+    id?: number | string;
     task_ids?: number[];
     due_filter?: DueFilter;
     /**

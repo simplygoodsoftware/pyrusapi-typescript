@@ -1,5 +1,12 @@
 // helpers
 export {
+    taskIdEqualTo,
+    taskIdLessThan,
+    taskIdGreaterThan,
+    taskIdBetween,
+    taskIdIsIn,
+} from "./src/helpers/registerTaskIds";
+export {
     toDateString,
     toDateTimeString,
     toTimeString,
