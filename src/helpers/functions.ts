@@ -52,12 +52,10 @@ export function packDates(this: any, key: string, value: any) {
     // if Field
     if (value instanceof Object && value.type && value.value) {
         if (dateTimeFieldTypes.includes(value.type)) {
-            value.value = toDateTimeString(value.value);
-            return value;
+            return {...value, value: toDateTimeString(value.value)};
         }
         if (dateFieldTypes.includes(value.type)) {
-            value.value = toDateString(value.value);
-            return value;
+            return {...value, value: toDateString(value.value)};
         }
     }
 

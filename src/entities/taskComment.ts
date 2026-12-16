@@ -8,10 +8,13 @@ import {SmsInfo} from "./smsInfo";
 import {Approval} from "./approval";
 import {Channel} from "./channel";
 import {FormField} from "./formFields/formField";
+import {TaskCommentPin} from "./taskCommentPin";
 
 export type TaskComment = {
     id: number;
-    text: string;
+    pin?: TaskCommentPin;
+    is_pinned?: boolean;
+    text?: string;
     formatted_text?: string;
     mentions?: number[];
     subject?: string;

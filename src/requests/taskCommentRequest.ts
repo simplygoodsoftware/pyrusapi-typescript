@@ -7,6 +7,7 @@ import {BpmnTokenMove} from "../entities/bpmn/bpmnTokenMove";
 import {PersonIdentity} from "./personIdentity";
 
 export type TaskCommentRequest = {
+    pin?: never;
     text?: string;
     formatted_text?: string;
     subject?: string;
