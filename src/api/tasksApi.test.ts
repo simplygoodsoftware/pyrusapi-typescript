@@ -256,17 +256,64 @@ describe("Batch task comments", () => {
 });
 
 describe("Task comment pinning", () => {
-    it("sends an unpin action and reads it from the resulting task", async () => {
+    it("rejects pin with text before sending a single comment", async () => {
+        const request: TaskCommentPinRequest = {
+            pin: {comment_id: 4294967296, is_pinned: true},
+        };
+        Object.assign(request, {text: ""});
+        const fetchMock = vi
+            .spyOn(globalThis, "fetch")
+            .mockRejectedValue(new Error("Unexpected fetch"));
+
+        await expect(client().tasks.addComment(123, request)).rejects.toThrow(
+            "pin can only be combined with skip_notification and skip_auto_reopen.",
+        );
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("rejects a batch before sending any comments when a pin action includes field updates", async () => {
+        const pinRequest: TaskCommentPinRequest = {
+            pin: {comment_id: 4294967296, is_pinned: false},
+        };
+        Object.assign(pinRequest, {field_updates: []});
+        const fetchMock = vi
+            .spyOn(globalThis, "fetch")
+            .mockRejectedValue(new Error("Unexpected fetch"));
+
+        await expect(
+            client().tasks.commentMultipleTasksInOneTransaction({
+                comments: [
+                    {task_id: 123, comment: {text: "Reply"}},
+                    {task_id: 124, comment: pinRequest},
+                ],
+            }),
+        ).rejects.toThrow(
+            "pin can only be combined with skip_notification and skip_auto_reopen.",
+        );
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("sends an unpin action with options and omits undefined fields", async () => {
         const pin = {comment_id: 4294967296, is_pinned: false};
         const fetchMock = mockTask({id: 123, comments: [{pin}]});
 
-        const result = await client().tasks.addComment(123, {pin});
+        const request: TaskCommentPinRequest = {
+            pin,
+            skip_notification: true,
+            skip_auto_reopen: false,
+        };
+        Object.assign(request, {text: undefined});
+        const result = await client().tasks.addComment(123, request);
 
         expect(fetchMock).toHaveBeenCalledWith(
             `${apiUrl}/tasks/123/comments`,
             expect.objectContaining({
                 method: "POST",
-                body: JSON.stringify({pin}),
+                body: JSON.stringify({
+                    pin,
+                    skip_notification: true,
+                    skip_auto_reopen: false,
+                }),
             }),
         );
         expect(result.task.comments[0].pin).toEqual(pin);
@@ -281,7 +328,10 @@ describe("Task comment pinning", () => {
         const request = {
             comments: [
                 {task_id: firstTaskId, comment: {pin}},
-                {task_id: secondTaskId, comment: {pin: unpin}},
+                {
+                    task_id: secondTaskId,
+                    comment: {pin: unpin, skip_auto_reopen: true},
+                },
             ],
         };
         const tasks = [

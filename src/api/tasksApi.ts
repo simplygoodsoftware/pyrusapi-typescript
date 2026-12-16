@@ -8,6 +8,25 @@ import {TaskCommentRestRequest} from "../requests/taskCommentRestRequest";
 import {MultipleTasksChangeRequest} from "../requests/multipleTasksChangeRequest";
 import {MultipleTasksChangeResponse} from "../responses/multipleTasksChangeResponse";
 
+function validatePinComment(comment: unknown): void {
+    if (comment === null || typeof comment !== "object") return;
+
+    const fields = Object.keys(comment);
+    if (
+        fields.includes("pin") &&
+        fields.some(
+            (field) =>
+                field !== "pin" &&
+                field !== "skip_notification" &&
+                field !== "skip_auto_reopen",
+        )
+    ) {
+        throw new TypeError(
+            "pin can only be combined with skip_notification and skip_auto_reopen.",
+        );
+    }
+}
+
 export class TasksApi extends BaseApi {
     protected _moduleSubPath = Endpoints.Tasks;
 
@@ -36,18 +55,29 @@ export class TasksApi extends BaseApi {
     public async commentMultipleTasksInOneTransaction(
         request: MultipleTasksChangeRequest,
     ) {
+        const body = toJson(request);
+        const payload = JSON.parse(body) as MultipleTasksChangeRequest | null;
+        if (Array.isArray(payload?.comments)) {
+            for (const item of payload.comments) {
+                validatePinComment(item?.comment);
+            }
+        }
+
         return await this.fetchApi<MultipleTasksChangeResponse>(
             (await this.getModulePath()) + Endpoints.TasksComments,
             "POST",
-            toJson(request),
+            body,
         );
     }
 
     public async addComment(id: number, request: TaskCommentRestRequest) {
+        const body = toJson(request);
+        validatePinComment(JSON.parse(body));
+
         return await this.fetchApi<TaskResponse>(
             (await this.getModulePath()) + `/${id}` + Endpoints.TasksComments,
             "POST",
-            toJson(request),
+            body,
         );
     }
 }
